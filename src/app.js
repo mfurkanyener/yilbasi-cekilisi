@@ -22,6 +22,7 @@ let broken = '';       // doğrulama hatası
 let result = null;     // yalnızca zarf açıkken dolu
 let shown = null;      // yönetici eşleşmeleri
 let audited = '';
+let auditPairs = null;         // denetimin yeniden hesapladığı eşleşmeler
 let confirmNew = false;
 let confirmRelease = false;
 let confirmRenew = null;    // daveti yenilenecek kişi
@@ -311,7 +312,7 @@ function auditBlock() {
     return `<details id="audit"><summary>Çekiliş adil miydi?</summary>${wait}${isAdmin ? ask : ''}</details>`;
   }
   let body = `<p class="note">Hediyeler verildikten sonra herkes anahtarını açarsa, bu sayfa çekilişi baştan oynatıp hile olup olmadığını kontrol eder. Anahtarını açınca kime çıktığın herkese görünür hale gelir. (${opened}/${names().length} açıldı)</p>`;
-  if (core.allOpened(s)) body += audited ? `<p><strong>${esc(audited)}</strong></p>` : btn('audit', 'Çekilişi denetle');
+  if (core.allOpened(s)) body += audited ? `<p><strong>${esc(audited)}</strong></p>${auditPairs ? pairs(auditPairs) : ''}` : btn('audit', 'Çekilişi denetle');
   else if (me !== null && mine() && !s['open:' + me]) body += btn('open', 'Anahtarımı aç');
   return `<details id="audit"><summary>Çekiliş adil miydi?</summary>${body}</details>`;
 }
@@ -411,7 +412,7 @@ const actions = {
     v.addEventListener('loadedmetadata', center, { once: true }); // boyu ancak o zaman belli olur
     v.play().catch(() => {}); // engellenirse oynat düğmesi görünür
   },
-  audit() { try { core.audit(s); audited = 'Her adım birebir tuttu. Çekiliş hilesiz ve kurallara uygun.'; } catch (e) { audited = `Uyuşmazlık bulundu: ${e.message}`; } },
+  audit() { try { auditPairs = core.audit(s); audited = 'Her adım birebir tuttu. Çekiliş hilesiz ve kurallara uygun.'; } catch (e) { auditPairs = null; audited = `Uyuşmazlık bulundu: ${e.message}`; } },
   release: releaseAudit,
   askrelease() { confirmRelease = true; },
   cancelrelease() { confirmRelease = false; },
