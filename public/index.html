@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1b2e">
+<meta name="robots" content="noindex, nofollow">
+<meta property="og:title" content="Yılbaşı Çekilişi">
+<meta property="og:description" content="Davetin hazır. Işığını yakmak için aç.">
+<title>Yılbaşı Çekilişi</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header id="string" aria-label="Katılımcılar"></header>
+<div class="scene"><div id="tree" aria-hidden="true"></div>
+<svg id="snowman" viewBox="0 0 120 190" aria-hidden="true">
+<ellipse cx="60" cy="182" rx="54" ry="8" fill="#dfeaf3"/>
+<g class="man">
+  <path class="arm" fill="none" stroke="#7a5238" stroke-width="4" stroke-linecap="round" d="M88 98l22-24M103 82l1-12M106 78l11 0"/>
+  <path fill="none" stroke="#7a5238" stroke-width="4" stroke-linecap="round" d="M32 100l-22 14M17 109l-9-3M17 109l-3 10"/>
+  <circle cx="60" cy="146" r="37" fill="#f4f8fc"/><path fill="#c9d8e6" d="M27 162a37 37 0 0 0 69-10c-14 20-44 25-69 10z"/>
+  <circle cx="60" cy="96" r="29" fill="#f4f8fc"/><path fill="#c9d8e6" d="M36 112a29 29 0 0 0 52-7c-12 12-34 16-52 7z"/>
+  <g fill="#1a2433"><circle cx="60" cy="100" r="3"/><circle cx="60" cy="134" r="3.500"/><circle cx="60" cy="150" r="3.500"/></g>
+  <g class="head">
+    <circle cx="60" cy="54" r="24" fill="#f4f8fc"/>
+    <g class="eyes" fill="#1a2433"><circle cx="51" cy="49" r="3.200"/><circle cx="69" cy="49" r="3.200"/></g>
+    <circle cx="45" cy="58" r="4" fill="#ff8f86" opacity=".6"/><circle cx="75" cy="58" r="4" fill="#ff8f86" opacity=".6"/>
+    <path fill="none" stroke="#1a2433" stroke-width="2.500" stroke-linecap="round" d="M51 64q9 8 18 0"/>
+    <path fill="#ff9a3c" d="M59 52l19 6-19 3q-4-4 0-9z"/>
+    <path fill="#22303f" d="M38 34h44v6H38zM45 10h30v26H45z"/><path fill="#c5303a" d="M45 26h30v8H45z"/>
+  </g>
+  <path fill="#c5303a" d="M39 72q21 13 42 0l3 9q-24 14-48 0z"/><path class="scarf" fill="#a8252f" d="M71 82l12-3 8 29-12 3z"/>
+</g></svg>
+<button id="sound" type="button" hidden aria-label="Müziği aç"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 4.500l11-2.500v14.200a3.300 3.300 0 1 1-2-3V7.300L11 8.900v9.300a3.300 3.300 0 1 1-2-3z"/><path class="mute" d="M3 3l18 18"/></svg><span aria-hidden="true">Müzik</span></button></div>
+<main>
+  <section id="stage"><p class="lead">Yükleniyor…</p></section>
+  <p id="msg" role="status" aria-live="polite"></p>
+  <section id="extra"></section>
+</main>
+<svg class="roofs" viewBox="0 0 1200 210" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <path fill="#14273f" d="M0 210V120l70-46 70 46v-28l90-58 90 58v40h60V82h26v-24h18v24h36l80-50 84 50v36h70l62-44 62 44V96h24V70h18v26h40l78-48 82 48v28h60l70-46 70 46v86z"/>
+  <path fill="none" stroke="#c9d8e6" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" d="M3 118l67-44 67 44M143 90l87-56 87 56M463 80l77-48 81 48M697 116l59-42 59 42M905 94l75-46 79 46M1125 122l68-44"/>
+  <path fill="#0a1626" d="M0 210v-42l110-52 110 52v42zM250 210v-60h150v60zM430 210v-30l120-56 120 56v30zM720 210v-52h130v52zM880 210v-34l110-52 110 52v34zM1120 210v-50h80v50z"/>
+  <g fill="#ffc766"><path d="M92 160h16v22H92zM116 160h16v22h-16zM296 168h14v18h-14zM542 156h18v24h-18zM764 174h14v18h-14zM974 156h14v20h-14zM998 156h14v20h-14z"/><path opacity=".45" d="M224 78h12v18h-12zM534 70h14v20h-14zM974 84h12v18h-12z"/></g>
+</svg>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

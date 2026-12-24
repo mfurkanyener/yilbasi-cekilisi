@@ -1,0 +1,12 @@
+# Bu dosya varken .gitignore kullanılmaz: public/v (videolar) yüklenir, git'e girmez.
+node_modules
+.vercel
+.env*
+.data
+public/app.js
+public/app.css
+public/*.woff2
+test
+videolar
+cekilis.json
+docs

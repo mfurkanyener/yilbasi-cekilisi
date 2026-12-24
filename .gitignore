@@ -1,0 +1,12 @@
+node_modules
+public/app.js
+public/app.css
+public/*.woff2
+public/v
+.vercel
+.env*
+.data
+.DS_Store
+cekilis.json
+videolar/*
+!videolar/liste.ornek.json
