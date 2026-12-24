@@ -2,6 +2,10 @@
 
 **Türkçe** | [English](README.en.md)
 
+<p align="center"><a href="https://cekilis.furkanyener.dev"><img src="docs/hazir-site.png" alt="Kurulum yapmadan kullan: cekilis.furkanyener.dev adresini aç" width="100%"></a></p>
+
+> **Hazır siteyi kullanırsan:** Çekiliş açmak için [sitedeki](<https://cekilis.furkanyener.dev>) **Site yöneticisine yaz** düğmesiyle link istersin; her link bir çekiliş açar. İsimler ve çekiliş kaydı o sitede en çok 180 gün saklanır ve **site yöneticisi eşleşmeleri görebilir**. Bunu istemiyorsan aşağıdaki adımlarla kendi siteni kur.
+
 <p align="center"><img src="docs/kapak.jpg" alt="Üç telefon ekranı: çekilişe kalan süre, mühürlü kırmızı zarf ve açılmış zarfta hediye alınacak kişinin adı" width="100%"></p>
 
 Kişiye özel davet linkleriyle, belirlenen saatte açılan çevrim içi hediye çekilişi.

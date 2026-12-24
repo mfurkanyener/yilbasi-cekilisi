@@ -2,6 +2,10 @@
 
 [Türkçe](README.md) | **English**
 
+<p align="center"><a href="https://cekilis.furkanyener.dev"><img src="docs/hosted-site.png" alt="Use it without any setup: open cekilis.furkanyener.dev" width="100%"></a></p>
+
+> **If you use the hosted site:** it is in Turkish. To create a draw, ask for a link with the **Site yöneticisine yaz** (Write to the site owner) button [on the site](<https://cekilis.furkanyener.dev>); each link creates one draw. Names and draw records are kept there for up to 180 days, and **the site owner can see the matches**. If you do not want that, set up your own site with the steps below.
+
 <p align="center"><img src="docs/kapak.jpg" alt="Three phone screens: the countdown to the draw, a sealed red envelope, and an opened envelope with the name of the person to buy a gift for" width="100%"></p>
 
 An online Secret Santa style gift draw with personal invite links that opens at a set time.
