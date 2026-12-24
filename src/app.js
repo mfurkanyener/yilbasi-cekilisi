@@ -76,7 +76,9 @@ const hosted = () => core.hosted(s);
 const revealed = () => hosted() && core.allShared(s) && core.allOpened(s);
 
 // Herkes çektikten sonra zarflar için payını kendiliğinden gönderir.
-async function shareIfReady() {
+let sharing = null; // denetim sürerken ikinci kez başlamasın
+const shareIfReady = () => (sharing ??= doShare().finally(() => { sharing = null; }));
+async function doShare() {
   if (me !== null && hosted() && mine() && core.hasDrawn(s, me)) {
     // Çektiği andaki teslim saatini cihaz hatırlar; sonradan değişirse anahtarını bırakmaz.
     if (session().openAt === undefined) save({ openAt: s.info.openAt });
@@ -87,6 +89,12 @@ async function shareIfReady() {
   const l = session();
   // Aynı anahtarla yalnızca tek bir deste için pay verilir.
   if (l.sharedFor && l.sharedFor !== top) { broken = 'Çekiliş kaydı değişmiş görünüyor. Yöneticiye haber ver.'; return; }
+  // Kanıtı tutmayan deste için pay verilmez. Kanıtsız kayıt yalnızca bu denetimden önce çekilmiş eski çekilişlerde olur.
+  for (const [k, x] of core.shuffles(s).entries()) {
+    if (x.proof === undefined || x.by === me) continue;
+    await new Promise((r) => setTimeout(r, 30)); // kalabalık çekilişte ekran donmasın
+    if (!core.provenShuffle(id, s, k)) { broken = 'Bir karıştırma doğrulanamadı. Zarflar açılmadı, yöneticiye haber ver.'; return; }
+  }
   save({ sharedFor: top });
   if (hosted()) await post('open:' + me, { sk: l.sk, seed: l.seed }).catch((e) => { if (e.status !== 409) throw e; }); // 409: önceki denemede bırakılmış
   await post('share:' + me, core.makeShare(id, s, me, l.sk));

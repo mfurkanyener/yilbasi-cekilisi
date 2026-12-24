@@ -7,6 +7,7 @@
 import { ristretto255 } from '@noble/curves/ed25519.js';
 import { sha256, sha512 } from '@noble/hashes/sha2.js';
 import { bytesToHex, hexToBytes, utf8ToBytes, randomBytes } from '@noble/hashes/utils.js';
+import { prove, verifyProof } from './proof.js';
 
 const P = ristretto255.Point;
 const G = P.BASE;
@@ -149,12 +150,13 @@ export function permutation(seed, size) {
   }
   return perm;
 }
+const rerand = (seed, r, i) => stream(seed, 'r', r, i) || 1n;
 export function shuffleDeck(deck, pk, seed, n) {
   return permutation(seed, deck.length).map((from, r) => {
     let row = '';
     for (let i = 0; i < n; i++) {
       const [a, b] = readCell(deck[from], i);
-      const k = stream(seed, 'r', r, i) || 1n;
+      const k = rerand(seed, r, i);
       row += a.add(G.multiply(k)).toHex() + b.add(pk.multiply(k)).toHex();
     }
     return row;
@@ -178,12 +180,23 @@ export const makeKey = (id, i, invite, sk) => {
   const pk = publicKey(sk);
   return { pk, proof: sign(sk, 'key', id, i), invite: sign(inviteKey(invite), 'join', id, i, pk) };
 };
+
+const proofContext = (id, s, k, by, prev, deck) => [id, k, by, keysDigest(s), deckDigest(prev), deckDigest(deck)];
+// k. karıştırmanın kanıtını denetler. Sunucu kanıtsız karıştırmayı kaydetmez; cihazlar da pay göndermeden önce buna bakar.
+export function provenShuffle(id, s, k, v = s['shuf:' + k]) {
+  const n = s.config.names.length, prev = topDeck(s, k);
+  return verifyProof(proofContext(id, s, k, v.by, prev, v.deck), jointKey(s, n), prev, v.deck, n, v.proof);
+}
+
 export function makeShuffle(id, s, i, sk, seed) {
   const n = s.config.names.length;
   const k = shuffles(s).length;
   const prev = topDeck(s);
-  const deck = shuffleDeck(prev, jointKey(s, n), seed, n);
-  return { field: 'shuf:' + k, value: { by: i, deck, sig: sign(sk, 'shuf', id, k, i, keysDigest(s), deckDigest(prev), deckDigest(deck)) } };
+  const pk = jointKey(s, n);
+  const deck = shuffleDeck(prev, pk, seed, n);
+  const perm = permutation(seed, prev.length);
+  const proof = prove(proofContext(id, s, k, i, prev, deck), pk, deck, perm, perm.map((_, r) => s.config.names.map((_, c) => rerand(seed, r, c))));
+  return { field: 'shuf:' + k, value: { by: i, deck, proof, sig: sign(sk, 'shuf', id, k, i, keysDigest(s), deckDigest(prev), deckDigest(deck)) } };
 }
 export function makeShare(id, s, i, sk) {
   const row = topDeck(s)[0];

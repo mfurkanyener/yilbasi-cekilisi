@@ -106,10 +106,11 @@ For example, five people with one couple leave 12 valid matchings, all equally l
 ## How it stays fair
 - All valid matchings are encrypted, and every participant shuffles them on their own device. A single honest shuffle is enough to make the result random.
 - Only its owner and the admin can read a result. The server stores only encrypted records. Different rules apply when the admin takes part: [Letting the admin take part](#letting-the-admin-take-part).
+- Every shuffle carries a proof of correctness that does not reveal the order (Terelius-Wikström). A deck without a valid proof is not stored, and devices check the proofs before sending their envelope shares.
 - Moves are signed, written once and cannot be changed. The server enforces the time lock.
 - After the gifts, the admin opens the audit; nobody can share their key before that. Once everyone reveals their key, the draw is replayed and checked.
 
-Limits: a dishonest shuffle is caught in the final audit, not during the draw. The admin knows and can renew the invite links, so they could join in someone's place; the real person would then see the "opened on another device" or "invite was renewed" message. You trust whoever publishes the site's code.
+Limits: an incorrect envelope share is caught in the final audit, not during the draw. The admin knows and can renew the invite links, so they could join in someone's place; the real person would then see the "opened on another device" or "invite was renewed" message. You trust whoever publishes the site's code.
 
 ## Commands
 - `npm run dev` starts a local server (http://localhost:4173, data kept in memory)

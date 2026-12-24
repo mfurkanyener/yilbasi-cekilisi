@@ -104,10 +104,11 @@ Kimse kendine çıkmaz, karşılıklı hediyeleşme olmaz, çiftler birbirine ç
 ## Nasıl adil kalıyor
 - Tüm geçerli eşleşmeler şifrelenir ve her katılımcı kendi cihazında karıştırır. Tek bir dürüst karıştırma sonucu rastgele yapmaya yeter.
 - Bir sonucu yalnızca sahibi ve yönetici okuyabilir. Sunucu yalnızca şifreli kayıt tutar. Yönetici de katılıyorsa kurallar farklıdır: [Yönetici de katılsın](#yönetici-de-katılsın).
+- Her karıştırma, sırayı ele vermeyen bir doğruluk kanıtı taşır (Terelius-Wikström). Kanıtı tutmayan deste kaydedilmez; cihazlar da zarf payını göndermeden önce kanıtları denetler.
 - Hamleler imzalıdır, bir kez yazılır ve değiştirilemez. Saat kilidini sunucu uygular.
 - Hediyelerden sonra yönetici denetimi açar; ondan önce kimse anahtarını paylaşamaz. Herkes anahtarını açarsa çekiliş baştan oynatılıp denetlenir.
 
-Sınırlar: Karıştırma hilesi çekiliş anında değil, sondaki denetimde yakalanır. Yönetici davet linklerini bildiği ve yenileyebildiği için birinin yerine katılabilir; bu durumda gerçek kişi "başka cihazda açılmış" ya da "davet yenilendi" uyarısını görür. Site kodunu yayınlayan kişiye güvenilir.
+Sınırlar: Hatalı gönderilen bir zarf payı çekiliş anında değil, sondaki denetimde yakalanır. Yönetici davet linklerini bildiği ve yenileyebildiği için birinin yerine katılabilir; bu durumda gerçek kişi "başka cihazda açılmış" ya da "davet yenilendi" uyarısını görür. Site kodunu yayınlayan kişiye güvenilir.
 
 ## Komutlar
 - `npm run dev` yerel sunucu (http://localhost:4173, veriler bellekte)
