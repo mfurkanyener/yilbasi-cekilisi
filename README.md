@@ -78,13 +78,28 @@ Bu ayarlardan birini sonradan değiştirirsen yeniden yayınlaman gerekir.
 | Zarflar mühürleniyor | Adı yazan kişi sayfayı açıp açık tutsun |
 | Çekiliş başladı, biri cihazını kaybetti | Davet artık yenilenemez. **Yeni çekiliş aç** ile herkese yeni link gönder |
 
+## Yönetici de katılsın
+
+Formda **Ben de katılıyorum**'u işaretle ve ilk sıraya kendi adını yaz. Bu seçim sonradan değişmez ve bütün katılımcılara görünür.
+
+- Herkes, yönetici dahil, yalnızca kendi zarfını görür. Yönetici için okunabilir bir kopya hiç üretilmez.
+- Yönetici kendi ışığını, yönetici sayfasındaki **Kendi davetini aç** ile yakar.
+- Bütün eşleşmeler ve denetim, belirlenen teslim saatinde herkese kendiliğinden açılır.
+
+**Bilinmesi gereken sınırlar**
+- **Site sahibi:** Kendiliğinden açılabilmesi için anahtarlar çekiliş bitince sunucuda saklanır ve teslim saatine kadar kimseye gönderilmez. Yine de siteyi kuran ve veritabanına erişebilen kişi teknik olarak daha önce okuyabilir.
+- **Teslim saati:** İlk kişi "Çek"e basınca kilitlenir.
+- **Kaybolan telefon:** Kime çıktığını yönetici de söyleyemez. Herkes zarfını açınca ismi not almalı.
+- **Küçük gruplar:** 3 kişide ya da bir çiftin olduğu 4 kişide, kendi sonucunu bilen biri diğerlerini de çıkarabilir. En az 5 kişi önerilir.
+- **Davet linkleri:** Yönetici linkleri bildiği için birinin yerine katılabilir; o kişi "başka bir cihazda açılmış" uyarısını görür.
+
 ## Kurallar
 Kimse kendine çıkmaz, karşılıklı hediyeleşme olmaz, çiftler birbirine çıkmaz.
 Örneğin beş kişi ve bir çiftle 12 geçerli eşleşme kalır; hepsinin olasılığı eşittir.
 
 ## Nasıl adil kalıyor
 - Tüm geçerli eşleşmeler şifrelenir ve her katılımcı kendi cihazında karıştırır. Tek bir dürüst karıştırma sonucu rastgele yapmaya yeter.
-- Bir sonucu yalnızca sahibi ve yönetici okuyabilir. Sunucu yalnızca şifreli kayıt tutar.
+- Bir sonucu yalnızca sahibi ve yönetici okuyabilir. Sunucu yalnızca şifreli kayıt tutar. Yönetici de katılıyorsa kurallar farklıdır: [Yönetici de katılsın](#yönetici-de-katılsın).
 - Hamleler imzalıdır, bir kez yazılır ve değiştirilemez. Saat kilidini sunucu uygular.
 - Hediyelerden sonra yönetici denetimi açar; ondan önce kimse anahtarını paylaşamaz. Herkes anahtarını açarsa çekiliş baştan oynatılıp denetlenir.
 

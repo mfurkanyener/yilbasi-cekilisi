@@ -3,6 +3,7 @@ import * as core from './core.js';
 import { initMusic, toggleMusic, playing, duck, isDucked } from './music.js';
 import { initSnow } from './snow.js';
 import { createPage } from './create.js';
+import { limitsHtml } from './limits.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -70,14 +71,24 @@ async function doSync() {
   }
 }
 
+// Yöneticinin de katıldığı çekiliş: bütün eşleşmeler teslim saatinde kendiliğinden açılır.
+const hosted = () => core.hosted(s);
+const revealed = () => hosted() && core.allShared(s) && core.allOpened(s);
+
 // Herkes çektikten sonra zarflar için payını kendiliğinden gönderir.
 async function shareIfReady() {
+  if (me !== null && hosted() && mine() && core.hasDrawn(s, me)) {
+    // Çektiği andaki teslim saatini cihaz hatırlar; sonradan değişirse anahtarını bırakmaz.
+    if (session().openAt === undefined) save({ openAt: s.info.openAt });
+    if (session().openAt !== s.info.openAt) { broken = 'Teslim saati çekilişten sonra değişmiş görünüyor. Yöneticiye haber ver.'; return; }
+  }
   if (me === null || !mine() || !core.allDrawn(s) || s['share:' + me]) return;
   const top = core.hash(core.shuffles(s).at(-1).deck);
   const l = session();
   // Aynı anahtarla yalnızca tek bir deste için pay verilir.
   if (l.sharedFor && l.sharedFor !== top) { broken = 'Çekiliş kaydı değişmiş görünüyor. Yöneticiye haber ver.'; return; }
   save({ sharedFor: top });
+  if (hosted()) await post('open:' + me, { sk: l.sk, seed: l.seed }).catch((e) => { if (e.status !== 409) throw e; }); // 409: önceki denemede bırakılmış
   await post('share:' + me, core.makeShare(id, s, me, l.sk));
   await sync();
 }
@@ -124,11 +135,20 @@ async function releaseAudit() {
   await sync();
 }
 
+// Teslim saati gelince denetim de kendiliğinden yapılır. Denetim tutmasa bile sonuçlar gösterilir.
+function autoAudit() {
+  if (!revealed() || audited) return;
+  actions.audit();
+  try { auditPairs ??= core.openResults(s); } catch { /* mesaj zaten görünüyor */ }
+}
+
 async function saveInfo(form) {
   const f = new FormData(form);
   const drawAt = f.has('drawAt') ? Date.parse(f.get('drawAt') + ':00+03:00') : s.info.drawAt;
   if (!Number.isFinite(drawAt)) throw new Error('Çekiliş saatini gir.');
-  const v = { drawAt, budget: f.get('budget').trim() || 'X', giftDate: f.get('giftDate').trim() || 'X', rev: s.info.rev + 1 };
+  const openAt = f.has('openAt') ? Date.parse(f.get('openAt') + ':00+03:00') : s.info.openAt;
+  if (hosted() && !(openAt >= drawAt + core.MIN_WAIT)) throw new Error('Hediye teslimi çekilişten en az bir saat sonra olmalı.');
+  const v = { drawAt, budget: f.get('budget').trim() || 'X', giftDate: f.get('giftDate')?.trim() || 'X', rev: s.info.rev + 1, ...(hosted() && { openAt }) };
   await post('info', core.makeInfo(id, token, v));
   document.activeElement?.blur();
   await sync();
@@ -136,10 +156,10 @@ async function saveInfo(form) {
 }
 
 async function newDraw() {
-  const { names, couples } = s.config;
-  const room = core.newRoom({ names, couples });
-  const { budget, giftDate, drawAt } = s.info;
-  const info = core.makeInfo(room.id, room.token, { budget, giftDate, drawAt, rev: 0 });
+  const { names, couples, host } = s.config;
+  const room = core.newRoom({ names, couples, host });
+  const { budget, giftDate, drawAt, openAt } = s.info;
+  const info = core.makeInfo(room.id, room.token, { budget, giftDate, drawAt, rev: 0, ...(hosted() && { openAt }) });
   await api({ create: { id: room.id, config: room.config, info, prev: id, prevSig: core.sign(core.adminKey(token), 'new-room', id, room.id) } });
   location.hash = `${room.id}-y-${room.token}`;
 }
@@ -261,7 +281,7 @@ function stageParticipant() {
       <svg class="front" viewBox="0 0 320 200" preserveAspectRatio="none" aria-hidden="true"><path fill="#b32a35" d="M0 6l150 104q10 7 20 0L320 6v188q0 6-6 6H6q-6 0-6-6z"/><path fill="none" stroke="#8c1c27" stroke-width="2" d="M4 197l122-102M316 197L194 95"/></svg>
       <svg class="flap" viewBox="0 0 320 200" preserveAspectRatio="none" aria-hidden="true"><path fill="#d03c47" d="M6 0h308q8 2 2 8L172 122q-12 9-24 0L4 8Q-2 2 6 0z"/></svg>
       <button class="seal" id="seal" aria-label="Zarfı aç: basılı tut"><svg viewBox="0 0 100 100" aria-hidden="true"><path fill="#ffb938" d="M50 9c8 0 11 5 18 7s13 3 17 11 1 13 3 21-1 14-7 20-6 12-14 16-13 0-20 1-14 2-20-4-12-7-15-15 1-13 0-21 2-14 8-19 8-10 14-14 9-3 16-3z"/><path fill="none" stroke="#b87608" stroke-width="3" d="M43 30h14v9H43zM43 39c-1 6-9 9-9 18a16 16 0 0 0 32 0c0-9-8-12-9-18"/><circle class="ring" cx="50" cy="50" r="45" fill="none" stroke="#fff" stroke-width="5" transform="rotate(-90 50 50)"/></svg></button></div>
-      <p class="lead">${open ? 'Hediyeler verilene kadar kimseye söyleme.' : 'Yanında kimse yokken mührü basılı tut.'}</p>${open ? btn('close', video ? 'Zarfı kapat, hediye videona geç' : 'Zarfı kapat', video ? 'present' : 'plain under') : giftHtml()}`;
+      <p class="lead">${open ? `Hediyeler verilene kadar kimseye söyleme.${hosted() ? ' İsmi bir yere not al: telefonunu kaybedersen yönetici de söyleyemez.' : ''}` : 'Yanında kimse yokken mührü basılı tut.'}</p>${open ? btn('close', video ? 'Zarfı kapat, hediye videona geç' : 'Zarfı kapat', video ? 'present' : 'plain under') : giftHtml()}`;
   }
   if (core.allDrawn(s)) {
     const wait = without((i) => s['share:' + i]);
@@ -274,6 +294,10 @@ function stageParticipant() {
 }
 
 function stageAdmin() {
+  if (core.allShared(s) && hosted()) {
+    if (revealed() && auditPairs) return `<h1>Kim kime aldı</h1>${circle(auditPairs)}`;
+    return `<h1>Çekiliş tamamlandı</h1><p class="lead">Herkes kendi zarfını açabilir. Eşleşmeleri sen de göremezsin; <strong>${when(s.info.openAt)}</strong> olunca burada kendiliğinden açılır.</p>`;
+  }
   if (core.allShared(s)) {
     if (!shown) return `<h1>Çekiliş tamamlandı</h1><p class="lead">Herkes kendi zarfını açabilir. Sen tüm eşleşmeleri görebilirsin.</p>${btn('show', 'Eşleşmeleri göster', 'go')}`;
     return `<h1>Kim kime alıyor</h1>${circle(shown)}${pairs(shown)}${btn('hide', 'Eşleşmeleri gizle', 'plain under')}`;
@@ -300,9 +324,13 @@ function circle(r) {
   return `<svg class="circle" viewBox="0 0 420 340" aria-hidden="true"><defs><marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0l10 5-10 5z" fill="#ffb938"/></marker></defs>${arcs}${dots}</svg>`;
 }
 
-const facts = () => `<dl class="facts"><div><dt>Üst limit</dt><dd>${esc(s.info.budget)}</dd></div><div><dt>Hediye teslimi</dt><dd>${esc(s.info.giftDate)}</dd></div></dl>`;
+const facts = () => `<dl class="facts"><div><dt>Üst limit</dt><dd>${esc(s.info.budget)}</dd></div><div><dt>Hediye teslimi</dt><dd>${hosted() ? when(s.info.openAt) : esc(s.info.giftDate)}</dd></div></dl>`;
 function auditBlock() {
   if (!core.allShared(s)) return '';
+  if (hosted()) {
+    if (!revealed()) return `<div><h2>Kim kime alıyor?</h2><p class="note">Bütün eşleşmeler ${when(s.info.openAt)} olunca burada kendiliğinden açılır. O zamana kadar yönetici dahil kimse göremez.</p></div>`;
+    return `<div id="results"><h2>Kim kime aldı</h2>${auditPairs ? pairs(auditPairs) : ''}<p class="note">${esc(audited)}</p></div>`;
+  }
   const opened = names().filter((_, i) => s['open:' + i]).length;
   if (!s.release) {
     const wait = '<p class="note">Bu sayfa, hediyeler verildikten sonra çekilişi baştan oynatıp hile olup olmadığını kontrol edebilir. Sonuçlar erken görünmesin diye denetimi yalnızca yönetici açabilir.</p>';
@@ -316,21 +344,22 @@ function auditBlock() {
   else if (me !== null && mine() && !s['open:' + me]) body += btn('open', 'Anahtarımı aç');
   return `<details id="audit"><summary>Çekiliş adil miydi?</summary>${body}</details>`;
 }
-const extraParticipant = () => `${facts()}
+const hostNote = () => `<div><h2>Yönetici de katılıyor</h2><p class="note">Bu çekilişte yönetici <strong>${esc(names()[s.config.host])}</strong> de katılımcı. Eşleşmeleri teslim saatine kadar o da göremez, hiçbir zaman değiştiremez.</p><details id="limits"><summary>Bilinmesi gereken sınırlar</summary>${limitsHtml}</details></div>`;
+const extraParticipant = () => `${revealed() ? auditBlock() : ''}${facts()}
   <div><h2>Kurallar</h2><ul class="rules"><li>Kimse kendine çıkmaz.</li><li>Karşılıklı hediyeleşme olmaz.</li>${s.config.couples.map(([a, b]) => `<li>${esc(names()[a])} ve ${esc(names()[b])} birbirine çıkmaz.</li>`).join('')}<li>Çekiliş tekrarlanmaz.</li><li>Hediyeler verilene kadar kimse kime çıktığını söylemez.</li></ul></div>
-  <p class="note">Yönetici çekilişte yok. Tüm eşleşmeleri görebilir ama değiştiremez.</p>${auditBlock()}`;
+  ${hosted() ? hostNote() : '<p class="note">Yönetici çekilişte yok. Tüm eşleşmeleri görebilir ama değiştiremez.</p>'}${revealed() ? '' : auditBlock()}`;
 
 const canRenew = (i) => !s['shuf:0'] && core.inviteRev(s, i) < core.MAX_RENEW;
-const extraAdmin = () => `
+const extraAdmin = () => `${revealed() ? auditBlock() : ''}
   <div><h2>Yönetici linkin</h2><p class="note">Bu sayfaya yalnızca kendi adresinden dönebilirsin. Kaydet ve kimseyle paylaşma; kaybolursa geri getirilemez.</p><p class="under">${btn('copyadmin', 'Yönetici linkini kopyala')}</p></div>
   <div><h2>Davet linkleri</h2><p class="note">Her linki yalnızca sahibine gönder. Link ilk katılan cihaza bağlanır. Biri cihazını kaybederse ya da yanlış yerde katıldıysa, çekiliş başlamadan davetini yenileyebilirsin.</p>
-  <ul class="people">${names().map((n, i) => `<li><div><b>${esc(n)}</b><small>${core.keyOf(s, i) ? 'Katıldı' : 'Henüz katılmadı'} · ${videos[i] ? `<a href="${core.videoPath(invite(i))}" target="_blank" rel="noopener">Videosu hazır</a>` : 'Videosu yok'}</small></div><div class="acts">${btn('copy', 'Daveti kopyala', 'plain', `data-i="${i}" aria-label="${esc(n)} davetini kopyala"`)}${canRenew(i) ? btn('askrenew', 'Yenile', 'plain', `data-i="${i}" aria-label="${esc(n)} davetini yenile"`) : ''}</div></li>${confirmRenew === i ? `<li class="ask"><p class="warn">${esc(n)} için yeni link oluşturulsun mu? Eski linki ve katıldığı cihaz geçersiz olur; yeni linki ona yeniden göndermen gerekir.${videos[i] ? ' Videosunu da yeniden eklemelisin.' : ''}</p><p class="choices">${btn('cancelrenew', 'Vazgeç')}${btn('renew', 'Evet, daveti yenile', 'plain', `data-i="${i}"`)}</p></li>` : ''}${manual === i ? `<li><label class="manual">Tarayıcın kopyalamaya izin vermedi. Metni buradan seçip kopyala:<textarea id="manual" rows="5" readonly>${esc(inviteText(i))}</textarea></label></li>` : ''}`).join('')}</ul></div>
+  <ul class="people">${names().map((n, i) => `<li><div><b>${esc(n)}</b><small>${core.keyOf(s, i) ? 'Katıldı' : 'Henüz katılmadı'} · ${videos[i] ? `<a href="${core.videoPath(invite(i))}" target="_blank" rel="noopener">Videosu hazır</a>` : 'Videosu yok'}</small></div><div class="acts">${i === s.config.host ? `<a class="plain" href="${inviteUrl(i)}" target="_blank" rel="noopener">Kendi davetini aç</a>` : ''}${btn('copy', 'Daveti kopyala', 'plain', `data-i="${i}" aria-label="${esc(n)} davetini kopyala"`)}${canRenew(i) ? btn('askrenew', 'Yenile', 'plain', `data-i="${i}" aria-label="${esc(n)} davetini yenile"`) : ''}</div></li>${confirmRenew === i ? `<li class="ask"><p class="warn">${esc(n)} için yeni link oluşturulsun mu? Eski linki ve katıldığı cihaz geçersiz olur; yeni linki ona yeniden göndermen gerekir.${videos[i] ? ' Videosunu da yeniden eklemelisin.' : ''}</p><p class="choices">${btn('cancelrenew', 'Vazgeç')}${btn('renew', 'Evet, daveti yenile', 'plain', `data-i="${i}"`)}</p></li>` : ''}${manual === i ? `<li><label class="manual">Tarayıcın kopyalamaya izin vermedi. Metni buradan seçip kopyala:<textarea id="manual" rows="5" readonly>${esc(inviteText(i))}</textarea></label></li>` : ''}`).join('')}</ul></div>
   <form class="form" id="info"><h2 class="wide">Çekiliş ayarları</h2>
   <label class="wide">Çekiliş saati (Türkiye)<input type="datetime-local" name="drawAt" value="${localInput(s.info.drawAt)}" required ${s['shuf:0'] ? 'disabled' : ''}></label>
-  <label>Üst limit<input name="budget" maxlength="40" value="${esc(s.info.budget)}"></label>
-  <label>Hediye teslimi<input name="giftDate" maxlength="40" value="${esc(s.info.giftDate)}"></label>
+  <label ${hosted() ? 'class="wide"' : ''}>Üst limit<input name="budget" maxlength="40" value="${esc(s.info.budget)}"></label>
+  ${hosted() ? `<label class="wide">Hediye teslimi (Türkiye)<input type="datetime-local" name="openAt" value="${localInput(s.info.openAt)}" required ${s['shuf:0'] ? 'disabled' : ''}></label>` : `<label>Hediye teslimi<input name="giftDate" maxlength="40" value="${esc(s.info.giftDate)}"></label>`}
   <button class="plain">Ayarları kaydet</button></form>
-  ${auditBlock()}
+  ${hosted() ? hostNote() : ''}${revealed() ? '' : auditBlock()}
   <div><h2>Baştan başlamak</h2><p class="note">Çekiliş başladıktan sonra biri cihazını kaybederse yeni bir çekiliş açabilirsin. Herkese yeni link göndermen gerekir, bu yüzden gizlice tekrarlanamaz.</p>
   ${confirmNew ? `<p class="warn">Bu çekilişin davetleri yenisinde geçmez. Herkese yeniden link göndermen ve yeni yönetici adresini kaydetmen gerekir.</p><p class="under choices">${btn('cancelnew', 'Vazgeç')}${btn('new', 'Evet, yeni çekiliş aç')}</p>` : `<p class="under">${btn('asknew', 'Yeni çekiliş aç')}</p>`}</div>`;
 
@@ -338,9 +367,9 @@ const cache = {};
 function put(where, html) {
   if (cache[where] === html) return;
   cache[where] = html;
-  const open = $('audit')?.open;
+  const open = ['audit', 'limits'].filter((x) => $(x)?.open);
   $(where).innerHTML = html;
-  if (open && $('audit')) $('audit').open = true;
+  for (const x of open) if ($(x)) $(x).open = true;
 }
 function render() {
   if (!s.info) return;
@@ -508,7 +537,7 @@ document.addEventListener('error', (e) => { if (e.target.tagName === 'VIDEO') { 
 // ---- Döngü ----
 async function loop() {
   try {
-    if (!busy) { await sync(); await shareIfReady(); await sendSeen(); }
+    if (!busy) { await sync(); await shareIfReady(); await sendSeen(); autoAudit(); }
   } catch (e) {
     if (!s.config) $('stage').innerHTML = `<h1>Çekiliş açılamadı</h1><p class="lead">${esc(e.message)}</p>`;
     if (e.status === 404) return;

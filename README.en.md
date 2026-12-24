@@ -80,13 +80,28 @@ If you change one of these settings later, you need to publish again.
 | Zarflar mühürleniyor (The envelopes are being sealed) | The person named on screen opens the page and keeps it open |
 | The draw has started and someone lost their device | The invite can no longer be renewed. Use **Yeni çekiliş aç** (Start a new draw) and send everyone a new link |
 
+## Letting the admin take part
+
+Tick **Ben de katılıyorum** (I am taking part too) in the form and enter your own name first. This choice cannot be changed later and every participant can see it.
+
+- Everyone, including the admin, sees only their own envelope. No copy that the admin could read is ever created.
+- The admin joins with **Kendi davetini aç** (Open your own invite) on the admin page.
+- All matches and the audit open to everyone automatically at the chosen gift time.
+
+**Limits to know about**
+- **Site owner:** To open automatically, the keys are stored on the server once the draw is finished, and they are not sent to anyone before the gift time. The person who runs the site and can access its database could still technically read them earlier.
+- **Gift time:** It is locked once the first person presses "Çek" (Draw).
+- **Lost phone:** Not even the admin can tell someone whom they drew. Everyone should write the name down after opening their envelope.
+- **Small groups:** With 3 people, or 4 people including a couple, someone who knows their own result can work out the others. At least 5 people are recommended.
+- **Invite links:** The admin knows the links and could join in someone's place; that person would see the "opened on another device" message.
+
 ## Rules
 Nobody draws themselves, two people never draw each other, and couples do not draw each other.
 For example, five people with one couple leave 12 valid matchings, all equally likely.
 
 ## How it stays fair
 - All valid matchings are encrypted, and every participant shuffles them on their own device. A single honest shuffle is enough to make the result random.
-- Only its owner and the admin can read a result. The server stores only encrypted records.
+- Only its owner and the admin can read a result. The server stores only encrypted records. Different rules apply when the admin takes part: [Letting the admin take part](#letting-the-admin-take-part).
 - Moves are signed, written once and cannot be changed. The server enforces the time lock.
 - After the gifts, the admin opens the audit; nobody can share their key before that. Once everyone reveals their key, the draw is replayed and checked.
 

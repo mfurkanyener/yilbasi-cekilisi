@@ -65,6 +65,13 @@ export function validAssignments(n, couples = []) {
   return out;
 }
 
+// Kendi sonucunu bilen biri, kurallardan diğer bütün eşleşmeleri de çıkarabilir mi?
+export function guessable(n, couples = []) {
+  const all = validAssignments(n, couples), seen = {};
+  for (const row of all) row.forEach((to, i) => { seen[`${i}>${to}`] = (seen[`${i}>${to}`] ?? 0) + 1; });
+  return Object.values(seen).includes(1);
+}
+
 // ---- Oda ve linkler ----
 export const adminKey = (token) => scalarHex(hashScalar('admin', token));
 // r: davetin kaçıncı kez yenilendiği (0 = ilk davet).
@@ -72,15 +79,18 @@ export const inviteToken = (token, i, r = 0) => hash('invite', token, i, ...(r ?
 // Kişiye özel videonun dosya adı: daveti bilmeyen adresi tahmin edemez.
 export const videoPath = (invite) => `/v/${hash('video', invite).slice(0, 32)}.mp4`;
 export const inviteKey = (invite) => scalarHex(hashScalar('invite-key', invite));
-export const roomId = (config) => hash('room', config.names, config.couples, config.admin, config.invites, config.nonce).slice(0, 24);
+// host: çekilişe katılan yöneticinin sırası. Yoksa yönetici çekilişin dışındadır. Oda kimliğine girdiği için sonradan değişmez.
+export const roomId = (config) => hash('room', config.names, config.couples, config.admin, config.invites, config.nonce, ...(config.host === undefined ? [] : ['host', config.host])).slice(0, 24);
+export const hosted = (s) => s.config.host !== undefined;
 
-export function newRoom({ names, couples }) {
+export function newRoom({ names, couples, host }) {
   const token = randomToken();
   const config = {
     names, couples,
     admin: publicKey(adminKey(token)),
     invites: names.map((_, i) => publicKey(inviteKey(inviteToken(token, i)))),
     nonce: randomToken(),
+    ...(host !== undefined && { host }),
   };
   return { id: roomId(config), config, token };
 }
@@ -99,7 +109,9 @@ export function makeRenewal(id, s, i, token) {
   return { field: `inv:${i}:${r}`, value: { key, sig: sign(adminKey(token), 'renew', id, i, r, key) } };
 }
 
-const infoMsg = (id, v) => ['info', id, v.drawAt, v.budget, v.giftDate, v.rev];
+// openAt: yöneticinin de katıldığı çekilişte bütün eşleşmelerin açılacağı an.
+const infoMsg = (id, v) => ['info', id, v.drawAt, v.budget, v.giftDate, v.rev, ...(v.openAt === undefined ? [] : ['open', v.openAt])];
+export const MIN_WAIT = 3600e3; // çekiliş ile sonuçların açılması arasında en az bu kadar olur
 export const makeInfo = (id, token, v) => ({ ...v, sig: sign(adminKey(token), ...infoMsg(id, v)) });
 
 export function checkConfig(id, c) {
@@ -110,6 +122,7 @@ export function checkConfig(id, c) {
   need(Array.isArray(c.couples) && c.couples.length <= 15 && c.couples.every((p) => Array.isArray(p) && p.length === 2 && p.every(idx)), 'Geçersiz çift');
   need(Array.isArray(c.invites) && c.invites.length === c.names.length, 'Geçersiz davet');
   [c.admin, ...c.invites].forEach(readPoint);
+  need(c.host === undefined || idx(c.host), 'Geçersiz yönetici');
   need(roomId(c) === id, 'Oda kimliği uyuşmuyor');
   need(validAssignments(c.names.length, c.couples).length > 0, 'Bu kurallarla eşleşme yapılamıyor');
 }
@@ -176,9 +189,10 @@ export function makeShare(id, s, i, sk) {
   const row = topDeck(s)[0];
   const x = readScalar(sk);
   const parts = s.config.names.map((_, j) => (j === i ? null : readCell(row, j)[0].multiply(x).toHex()));
+  // Yönetici de katılıyorsa onun okuyabileceği kopya hiç üretilmez.
   const k = readScalar(randomSecret());
   const own = readCell(row, i)[0].multiply(x);
-  const admin = G.multiply(k).toHex() + own.add(readPoint(s.config.admin).multiply(k)).toHex();
+  const admin = hosted(s) ? null : G.multiply(k).toHex() + own.add(readPoint(s.config.admin).multiply(k)).toHex();
   return { parts, admin, sig: sign(sk, 'share', id, i, deckDigest(topDeck(s)), parts, admin) };
 }
 
@@ -196,9 +210,11 @@ export function check(id, s, field, v) {
   if (field === 'info') {
     need(Number.isSafeInteger(v.drawAt) && Number.isSafeInteger(v.rev), 'Geçersiz tarih');
     need([v.budget, v.giftDate].every((x) => typeof x === 'string' && x.length <= 40), 'Metin çok uzun');
+    need(hosted(s) ? Number.isSafeInteger(v.openAt) && v.openAt >= v.drawAt + MIN_WAIT : v.openAt === undefined, 'Sonuçların açılacağı saat çekilişten en az bir saat sonra olmalı');
     return need(verify(c.admin, v.sig, ...infoMsg(id, v)), 'Yönetici imzası geçersiz');
   }
   if (field === 'release') {
+    need(!hosted(s), 'Bu çekilişte sonuçlar kendiliğinden açılır');
     need(allShared(s), 'Çekiliş henüz bitmedi');
     return need(verify(c.admin, v.sig, 'release', id), 'Yönetici imzası geçersiz');
   }
@@ -231,12 +247,13 @@ export function check(id, s, field, v) {
   if (kind === 'share') {
     need(allDrawn(s), 'Herkes çekmeden zarf açılamaz');
     need(Array.isArray(v.parts) && v.parts.length === n && v.parts.every((x, j) => (j === i ? x === null : /^[0-9a-f]{64}$/.test(x))), 'Pay bozuk');
-    need(/^[0-9a-f]{128}$/.test(v.admin), 'Pay bozuk');
+    need(hosted(s) ? v.admin === null : /^[0-9a-f]{128}$/.test(v.admin), 'Pay bozuk');
     return need(verify(keyOf(s, i).pk, v.sig, 'share', id, i, deckDigest(topDeck(s)), v.parts, v.admin), 'İmza geçersiz');
   }
   if (kind === 'open') {
-    need(allShared(s), 'Çekiliş henüz bitmedi');
-    need(s.release, 'Yönetici denetimi henüz açmadı');
+    // Yönetici de katılıyorsa anahtar zarftan önce sunucuya bırakılır; sunucu openAt gelene kadar kimseye göndermez.
+    need(hosted(s) ? allDrawn(s) : allShared(s), 'Çekiliş henüz bitmedi');
+    need(hosted(s) || s.release, 'Yönetici denetimi henüz açmadı');
     need(/^[0-9a-f]{64}$/.test(v.seed), 'Geçersiz tohum');
     return need(publicKey(v.sk) === keyOf(s, i).pk, 'Anahtar uyuşmuyor');
   }
@@ -265,6 +282,8 @@ function openCell(s, j, ownShare) {
   return findTarget(point, n);
 }
 export const myResult = (s, i, sk) => openCell(s, i, readCell(topDeck(s)[0], i)[0].multiply(readScalar(sk)));
+// Anahtarlar açıldıktan sonra herkesin sonucu.
+export const openResults = (s) => s.config.names.map((_, i) => myResult(s, i, s['open:' + i].sk));
 export function adminResults(s, token) {
   const x = readScalar(adminKey(token));
   return s.config.names.map((_, j) => {

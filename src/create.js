@@ -1,26 +1,30 @@
 // "Çekiliş oluştur" sayfası. Anahtarlar bu tarayıcıda üretilir; sunucuya yönetici linki hiç gitmez.
 import * as core from './core.js';
+import { limitsHtml } from './limits.js';
 
 const MIN = 3, MAX = 6;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const tomorrow = () => `${new Date(Date.now() + 27 * 3600e3).toISOString().slice(0, 10)}T20:00`; // Türkiye saatiyle yarın 20:00
+const evening = (days) => `${new Date(Date.now() + 3 * 3600e3 + days * 86400e3).toISOString().slice(0, 10)}T20:00`; // Türkiye saatiyle, o günün akşamı
 
 export function createPage(root, { onReady }) {
-  let names = Array(MIN + 1).fill(''), couples = [], needCode = false, busy = false, error = '';
-  let rest = { drawAt: tomorrow(), budget: '', giftDate: '', code: '' };
+  let names = Array(MIN + 1).fill(''), couples = [], needCode = false, host = false, busy = false, error = '';
+  let rest = { drawAt: evening(1), openAt: evening(7), budget: '', giftDate: '', code: '' };
 
   const option = (n, i, chosen) => `<option value="${i}" ${i === chosen ? 'selected' : ''}>${esc(n.trim() || `${i + 1}. kişi`)}</option>`;
   const select = (k, side) => `<select data-pair="${k}" data-side="${side}" aria-label="${k + 1}. çift, ${side + 1}. kişi">${names.map((n, i) => option(n, i, couples[k][side])).join('')}</select>`;
+  const tight = () => { try { return core.guessable(names.length, couples); } catch { return false; } };
+  const tightText = () => (host && tight() ? 'Bu kişi ve çiftlerle, kendi sonucunu bilen biri diğerlerinin hepsini çıkarabilir. Bir kişi eklemen önerilir.' : '');
   function render(focus) {
     root.innerHTML = `<h1>Çekiliş oluştur</h1><p class="lead">Davetin varsa bu sayfayı kapatıp sana gönderilen linki aç.</p>
       <form class="form create" novalidate>
-      <fieldset class="wide"><legend>Kimler katılıyor?</legend>${names.map((n, i) => `<div class="row"><input data-name="${i}" maxlength="40" autocomplete="off" placeholder="${i + 1}. kişinin adı" aria-label="${i + 1}. kişinin adı" value="${esc(n)}">${names.length > MIN ? `<button type="button" class="plain" data-do="drop" data-i="${i}" aria-label="${i + 1}. kişiyi çıkar">Çıkar</button>` : ''}</div>`).join('')}
+      <fieldset class="wide"><legend>Kimler katılıyor?</legend><label class="check"><input type="checkbox" data-host ${host ? 'checked' : ''}><span>Ben de katılıyorum. Sonuçları teslim saatine kadar ben dahil kimse göremesin.</span></label>${host ? '<p class="note">İlk sıraya kendi adını yaz.</p>' : ''}${names.map((n, i) => `<div class="row"><input data-name="${i}" maxlength="40" autocomplete="off" placeholder="${host && !i ? 'Senin adın' : `${i + 1}. kişinin adı`}" aria-label="${host && !i ? 'Senin adın' : `${i + 1}. kişinin adı`}" value="${esc(n)}">${names.length > MIN && !(host && !i) ? `<button type="button" class="plain" data-do="drop" data-i="${i}" aria-label="${i + 1}. kişiyi çıkar">Çıkar</button>` : ''}</div>`).join('')}
       ${names.length < MAX ? '<button type="button" class="plain" data-do="person">Kişi ekle</button>' : `<p class="note">En çok ${MAX} kişi katılabilir.</p>`}</fieldset>
       <fieldset class="wide"><legend>Birbirine çıkmasın</legend><p class="note">Örneğin aynı evde yaşayan çiftler. Boş bırakabilirsin.</p>${couples.map((_, k) => `<div class="row">${select(k, 0)}${select(k, 1)}<button type="button" class="plain" data-do="unpair" data-i="${k}" aria-label="${k + 1}. çifti çıkar">Çıkar</button></div>`).join('')}
       ${couples.length < 3 ? '<button type="button" class="plain" data-do="pair">Çift ekle</button>' : ''}</fieldset>
       <label class="wide">Çekiliş saati (Türkiye)<input type="datetime-local" name="drawAt" value="${esc(rest.drawAt)}"></label>
-      <label>Üst limit<input name="budget" maxlength="40" placeholder="500 TL" value="${esc(rest.budget)}"></label>
-      <label>Hediye teslimi<input name="giftDate" maxlength="40" placeholder="31 Aralık" value="${esc(rest.giftDate)}"></label>
+      <label ${host ? 'class="wide"' : ''}>Üst limit<input name="budget" maxlength="40" placeholder="500 TL" value="${esc(rest.budget)}"></label>
+      ${host ? `<label class="wide">Hediye teslimi (Türkiye)<input type="datetime-local" name="openAt" value="${esc(rest.openAt)}"></label>
+      <div class="wide limits"><p class="note">Bütün eşleşmeler teslim saatinde herkese kendiliğinden açılır.</p><p class="tight" role="status">${tightText()}</p><details><summary>Bilinmesi gereken sınırlar</summary>${limitsHtml}</details></div>` : `<label>Hediye teslimi<input name="giftDate" maxlength="40" placeholder="31 Aralık" value="${esc(rest.giftDate)}"></label>`}
       ${needCode ? `<label class="wide">Kurulum şifresi<input name="code" type="password" autocomplete="off" value="${esc(rest.code)}"></label>` : ''}
       <p class="warn wide" role="alert">${esc(error)}</p>
       <button class="go" ${busy ? 'disabled' : ''}>${busy ? 'Oluşturuluyor…' : 'Çekilişi oluştur'}</button></form>`;
@@ -43,6 +47,10 @@ export function createPage(root, { onReady }) {
     read(); error = '';
     render(edits[b.dataset.do](Number(b.dataset.i)));
   });
+  root.addEventListener('change', (e) => {
+    if (e.target.matches('[data-host]')) { read(); host = e.target.checked; error = ''; render('[data-host]'); }
+    else if (e.target.matches('[data-pair]') && host) { read(); root.querySelector('.tight').textContent = tightText(); }
+  });
   // İsim yazılınca çift listelerindeki adlar da güncellenir.
   root.addEventListener('input', (e) => {
     const i = e.target.dataset.name;
@@ -58,9 +66,13 @@ export function createPage(root, { onReady }) {
     if (!Number.isFinite(drawAt)) throw new Error('Çekiliş saatini gir.');
     if (drawAt < Date.now()) throw new Error('Çekiliş saati geçmişte kalmış.');
     if (drawAt > Date.now() + 150 * 86400e3) throw new Error('Çekiliş en çok 150 gün sonraya kurulabilir.');
-    const room = core.newRoom({ names: clean, couples });
+    const openAt = host ? Date.parse(rest.openAt + ':00+03:00') : undefined;
+    if (host && !Number.isFinite(openAt)) throw new Error('Hediye teslim saatini gir.');
+    if (host && openAt < drawAt + core.MIN_WAIT) throw new Error('Hediye teslimi çekilişten en az bir saat sonra olmalı.');
+    if (host && openAt > Date.now() + 170 * 86400e3) throw new Error('Hediye teslimi en çok 170 gün sonra olabilir.');
+    const room = core.newRoom({ names: clean, couples, ...(host && { host: 0 }) });
     try { core.checkConfig(room.id, room.config); } catch { throw new Error('Bu kişi ve çiftlerle kurallara uyan bir eşleşme yok. Bir kişi ekle ya da bir çifti çıkar.'); }
-    const info = core.makeInfo(room.id, room.token, { drawAt, budget: rest.budget.trim() || 'X', giftDate: rest.giftDate.trim() || 'X', rev: 0 });
+    const info = core.makeInfo(room.id, room.token, { drawAt, budget: rest.budget.trim() || 'X', giftDate: host ? 'X' : rest.giftDate.trim() || 'X', rev: 0, ...(host && { openAt }) });
     const res = await fetch('/api/room', { method: 'POST', body: JSON.stringify({ create: { id: room.id, config: room.config, info, ...(needCode && { code: rest.code }) } }), signal: AbortSignal.timeout(15_000) })
       .catch(() => { throw new Error('Sunucuya ulaşılamadı. İnternetini kontrol edip tekrar dene.'); });
     if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? 'Çekiliş oluşturulamadı.');

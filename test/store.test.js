@@ -18,8 +18,8 @@ test('redis katmanı: bir kez yazma, okuma, güncelleme', async (t) => {
       case 'incr': counts.set(name, counts.get(name) + 1); return counts.get(name);
       case 'eval': { // [1, oda, alan, değer, ...olmaması gerekenler]
         const [, , field, value, ...absent] = a;
-        assert.match(name, /HEXISTS[\s\S]*HSETNX/);
-        return absent.some((f) => h.has(f)) || h.has(field) ? 0 : (h.set(field, value), 1);
+        assert.match(name, /HEXISTS[\s\S]*HSET/);
+        return absent.some((f) => h.has(f)) || (name.includes('HSETNX') && h.has(field)) ? 0 : (h.set(field, value), 1);
       }
     }
     throw new Error(cmd);
@@ -38,6 +38,10 @@ test('redis katmanı: bir kez yazma, okuma, güncelleme', async (t) => {
   assert.deepEqual(await store.keys('a'), []);
   assert.equal(await store.add('a', 'config', { ad: 'Ece' }), true);
   assert.equal(await store.add('a', 'config', { ad: 'x' }), false);
+  assert.equal(await store.put('a', 'saat', 1, ['shuf:0']), true);
+  assert.equal(await store.put('a', 'saat', 2, ['config']), false);
+  assert.deepEqual(await store.get('a', ['saat']), { saat: 1 });
+  h.delete('saat');
   assert.equal(expires, 1);
   assert.equal(await store.add('a', 'x', 1, ['config']), false);
   assert.equal(await store.add('a', 'y', 1, ['yok']), true);

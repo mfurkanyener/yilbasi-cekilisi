@@ -171,3 +171,8 @@ details p { margin-bottom: 14px; }
   .bulb b { font-size: .8125rem; } .bulb svg { width: 34px; height: 56px; }
 }
 @media (prefers-reduced-motion: reduce) { *, ::before { animation: none !important; transition-duration: .01s !important; transition-delay: 0s !important; } }
+
+.check { grid-template-columns: 22px 1fr !important; align-items: start; gap: 10px !important; color: var(--text) !important; cursor: pointer; }
+.check input { width: 22px; min-height: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--amber); }
+.limits { display: grid; gap: 10px; } .limits .tight { margin: 0; font-weight: 600; color: #ffd08a; } .limits .tight:empty { display: none; } details .rules { margin-top: 10px; color: var(--soft); font-size: .9375rem; }
+a.plain { display: inline-flex; align-items: center; text-decoration: none; }
